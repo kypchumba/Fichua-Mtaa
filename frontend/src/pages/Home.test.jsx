@@ -74,14 +74,14 @@ describe("public landing page account links", () => {
       screen.getByText("Already registered? Sign in."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("New to Fichua Mtaa? Create an account."),
+      screen.getByText("New here? Create account."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Sign in" }).closest(".home-account-action"),
     ).toHaveTextContent("Already registered? Sign in.");
     expect(
       screen.getByRole("link", { name: "Register" }).closest(".home-account-action"),
-    ).toHaveTextContent("New to Fichua Mtaa? Create an account.");
+    ).toHaveTextContent("New here? Create account.Register");
   });
 
   it("does not add guest account buttons for authenticated users", () => {

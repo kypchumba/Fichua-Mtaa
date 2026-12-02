@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
   useNavigate,
@@ -19,11 +19,17 @@ import { BackLink } from "../components/BackLink";
 import { FlashToast } from "../components/FlashToast";
 import { ImageLightbox } from "../components/ImageLightbox";
 import { RequestTitleField } from "../components/RequestTitleField";
+import { LocationPicker } from "../components/LocationPicker";
 import {
   LEGACY_SERVICE_CATEGORIES,
   SERVICE_CATEGORIES,
 } from "../data/services";
 
+const LazyLocationMapView = lazy(() =>
+  import("../components/LeafletMapPicker").then((module) => ({
+    default: module.LocationMapView,
+  })),
+);
 const serviceCategories = SERVICE_CATEGORIES.map(({ category }) => category);
 const requestFilterCategories = [
   ...new Set([...serviceCategories, ...LEGACY_SERVICE_CATEGORIES]),
@@ -50,6 +56,8 @@ export function RequestCreate() {
     category: serviceCategories.includes(initialCategory) ? initialCategory : "",
     location: "",
     description: "",
+    latitude: null,
+    longitude: null,
   });
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
@@ -189,6 +197,17 @@ export function RequestCreate() {
           placeholder="e.g. near the market on Main Road"
           value={values.location}
           onChange={(e) => updateField("location", e.target.value)}
+        />
+        <LocationPicker
+          latitude={values.latitude}
+          longitude={values.longitude}
+          onChange={(coordinates) =>
+            setValues((current) => ({
+              ...current,
+              latitude: coordinates?.latitude ?? null,
+              longitude: coordinates?.longitude ?? null,
+            }))
+          }
         />
         <Field
           label="Describe the issue"
@@ -375,6 +394,7 @@ export function RequestDetails({ admin = false }) {
   const { id } = useParams();
   const [item, setItem] = useState(null);
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
+  const [locationMapOpen, setLocationMapOpen] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState(null);
@@ -429,11 +449,12 @@ export function RequestDetails({ admin = false }) {
               aria-label="Enlarge citizen attached evidence"
               onClick={() => setImagePreviewOpen(true)}
             >
+              {/* Compressed evidence is small, so load it reliably alongside an optional map. */}
               <img
                 className="attached-image"
                 src={item.attachmentUrl}
                 alt="Citizen attached evidence"
-                loading="lazy"
+                loading="eager"
               />
             </button>
           )}
@@ -455,6 +476,26 @@ export function RequestDetails({ admin = false }) {
               </div>
             )}
           </dl>
+          {item.latitude != null && item.longitude != null && (
+            <section className="detail-location">
+              <h3>Location on map</h3>
+              <button
+                className="button button-outline"
+                onClick={() => setLocationMapOpen((open) => !open)}
+                type="button"
+              >
+                {locationMapOpen ? "Hide map" : "View location on map"}
+              </button>
+              {locationMapOpen && (
+                <Suspense fallback={<p className="map-loading">Loading map…</p>}>
+                  <LazyLocationMapView
+                    latitude={item.latitude}
+                    longitude={item.longitude}
+                  />
+                </Suspense>
+              )}
+            </section>
+          )}
         </article>
         <article className="detail-card">
           <h2>Progress history</h2>

@@ -16,6 +16,13 @@ import { RequestDetails } from "./RequestPages";
 const stylesheet = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
+vi.mock("../components/LeafletMapPicker", () => ({
+  LocationMapView: ({ latitude, longitude }) => (
+    <div data-testid="request-location-map">
+      Map at {latitude}, {longitude}
+    </div>
+  ),
+}));
 
 const report = {
   id: 31,
@@ -63,7 +70,7 @@ describe("request image preview", () => {
       const thumbnail = await screen.findByRole("img", {
         name: "Citizen attached evidence",
       });
-      expect(thumbnail).toHaveAttribute("loading", "lazy");
+      expect(thumbnail).toHaveAttribute("loading", "eager");
       fireEvent.click(
         screen.getByRole("button", {
           name: "Enlarge citizen attached evidence",
@@ -116,6 +123,62 @@ describe("request image preview", () => {
     );
     expect(openButton).toHaveFocus();
   });
+
+  it.each([false, true])(
+    "shows each available media item independently for admin=%s",
+    async (admin) => {
+      const combinations = [
+        { name: "neither", photo: false, map: false },
+        { name: "photo only", photo: true, map: false },
+        { name: "map only", photo: false, map: true },
+        { name: "photo and map", photo: true, map: true },
+      ];
+
+      for (const combination of combinations) {
+        api.mockResolvedValue({
+          ...report,
+          attachmentUrl: combination.photo ? report.attachmentUrl : null,
+          latitude: combination.map ? -1.286389 : null,
+          longitude: combination.map ? 36.817223 : null,
+        });
+        const rendered = renderDetails(admin);
+
+        await screen.findByText("Progress history");
+
+        if (combination.photo) {
+          expect(
+            screen.getByRole("img", { name: "Citizen attached evidence" }),
+          ).toHaveAttribute("src", report.attachmentUrl);
+        } else {
+          expect(
+            screen.queryByRole("img", { name: "Citizen attached evidence" }),
+          ).not.toBeInTheDocument();
+        }
+
+        const mapButton = screen.queryByRole("button", {
+          name: "View location on map",
+        });
+        if (combination.map) {
+          expect(mapButton).toBeInTheDocument();
+          fireEvent.click(mapButton);
+          expect(await screen.findByTestId("request-location-map"))
+            .toHaveTextContent("Map at -1.286389, 36.817223");
+        } else {
+          expect(mapButton).not.toBeInTheDocument();
+        }
+
+        if (combination.photo && combination.map) {
+          expect(
+            screen.getByRole("img", { name: "Citizen attached evidence" }),
+          ).toBeInTheDocument();
+          expect(screen.getByTestId("request-location-map")).toBeInTheDocument();
+        }
+
+        rendered.unmount();
+        vi.clearAllMocks();
+      }
+    },
+  );
 });
 
 describe("administrator request controls", () => {

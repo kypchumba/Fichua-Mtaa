@@ -12,21 +12,190 @@ import { api } from "../api/client";
 import { RequestCreate } from "./RequestPages";
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
+vi.mock("../api/image", () => ({
+  compressImage: vi.fn(async (file) => file),
+  MAX_IMAGE_BYTES: 512000,
+}));
+vi.mock("../components/LeafletMapPicker", () => ({
+  default: ({ onConfirm, onCancel }) => (
+    <div data-testid="map-picker-test-double">
+      <button
+        type="button"
+        onClick={() => onConfirm({ latitude: -1.286389, longitude: 36.817223 })}
+      >
+        Confirm test map location
+      </button>
+      <button type="button" onClick={onCancel}>Cancel map</button>
+    </div>
+  ),
+}));
 
 function renderRequestForm(initialPath = "/requests/new") {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
       <Routes>
         <Route path="/requests/new" element={<RequestCreate />} />
+        <Route path="/requests/:id" element={<p>Submitted request detail</p>} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
+let originalUrlMethodDescriptors;
+
+function restoreUrlMethods() {
+  if (!originalUrlMethodDescriptors) return;
+
+  for (const [name, descriptor] of Object.entries(originalUrlMethodDescriptors)) {
+    if (descriptor) {
+      Object.defineProperty(URL, name, descriptor);
+    } else {
+      delete URL[name];
+    }
+  }
+
+  originalUrlMethodDescriptors = null;
+}
+
 describe("request form category routing", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    restoreUrlMethods();
+  });
   afterEach(() => vi.clearAllMocks());
 
+  it("submits selected coordinates with the existing request payload", async () => {
+    api.mockResolvedValueOnce({ id: 42, referenceNumber: "FM-2026-ABC123" });
+    renderRequestForm();
+
+    fireEvent.change(screen.getByRole("textbox", { name: /Request title/ }), {
+      target: { value: "Broken streetlight" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: /Service category/ }), {
+      target: { value: "Street Lighting" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /Location or area/ }), {
+      target: { value: "Nairobi CBD" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /Describe the issue/ }), {
+      target: { value: "The streetlight has been out for several days." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Select location on map" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm test map location" }));
+    fireEvent.click(screen.getByRole("button", { name: /Submit request/ }));
+
+    expect(await screen.findByText("Submitted request detail")).toBeInTheDocument();
+    expect(api).toHaveBeenCalledWith("/requests", {
+      method: "POST",
+      body: JSON.stringify({
+        title: "Broken streetlight",
+        category: "Street Lighting",
+        location: "Nairobi CBD",
+        description: "The streetlight has been out for several days.",
+        latitude: -1.286389,
+        longitude: 36.817223,
+        attachmentUrl: null,
+      }),
+    });
+  });
+
+  it("keeps the uploaded photo URL and map coordinates in one submission", async () => {
+    const attachmentUrl =
+      "https://res.cloudinary.com/demo/image/upload/fichua-mtaa/combined.webp";
+    const photo = new File(["compressed image"], "evidence.webp", {
+      type: "image/webp",
+    });
+    originalUrlMethodDescriptors = {
+      createObjectURL: Object.getOwnPropertyDescriptor(URL, "createObjectURL"),
+      revokeObjectURL: Object.getOwnPropertyDescriptor(URL, "revokeObjectURL"),
+    };
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: vi.fn(() => "blob:combined-evidence"),
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: vi.fn(),
+    });
+    api.mockImplementation((path) => {
+      if (path === "/uploads/image") {
+        return Promise.resolve({ url: attachmentUrl });
+      }
+      if (path === "/requests") {
+        return Promise.resolve({ id: 44, referenceNumber: "FM-2026-BOTH" });
+      }
+      return Promise.reject(new Error(`Unexpected API path: ${path}`));
+    });
+    renderRequestForm();
+
+    fireEvent.change(screen.getByRole("textbox", { name: /Request title/ }), {
+      target: { value: "Pothole beside the market" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: /Service category/ }), {
+      target: { value: "Roads and Transport" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /Location or area/ }), {
+      target: { value: "Nairobi CBD" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /Describe the issue/ }), {
+      target: {
+        value: "A deep pothole is making the road unsafe for nearby residents.",
+      },
+    });
+    fireEvent.change(screen.getByLabelText(/Photo evidence/), {
+      target: { files: [photo] },
+    });
+    expect(await screen.findByAltText("Compressed image preview")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Select location on map" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Confirm test map location" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Submit request/ }));
+
+    expect(await screen.findByText("Submitted request detail")).toBeInTheDocument();
+    expect(api).toHaveBeenCalledWith(
+      "/uploads/image",
+      expect.objectContaining({ method: "POST", body: expect.any(FormData) }),
+    );
+    const requestCall = api.mock.calls.find(([path]) => path === "/requests");
+    expect(JSON.parse(requestCall[1].body)).toEqual({
+      title: "Pothole beside the market",
+      category: "Roads and Transport",
+      location: "Nairobi CBD",
+      description: "A deep pothole is making the road unsafe for nearby residents.",
+      latitude: -1.286389,
+      longitude: 36.817223,
+      attachmentUrl,
+    });
+  });
+
+  it("submits without map coordinates when the optional picker is unused", async () => {
+    api.mockResolvedValueOnce({ id: 43, referenceNumber: "FM-2026-DEF456" });
+    renderRequestForm();
+
+    fireEvent.change(screen.getByRole("textbox", { name: /Request title/ }), {
+      target: { value: "Blocked drainage" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: /Service category/ }), {
+      target: { value: "Drainage and Flooding" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /Location or area/ }), {
+      target: { value: "Nairobi CBD" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /Describe the issue/ }), {
+      target: { value: "The drainage channel is blocked near the market." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Submit request/ }));
+
+    expect(await screen.findByText("Submitted request detail")).toBeInTheDocument();
+    const requestCall = api.mock.calls.find(([path]) => path === "/requests");
+    expect(JSON.parse(requestCall[1].body)).toMatchObject({
+      latitude: null,
+      longitude: null,
+      attachmentUrl: null,
+    });
+  });
   it("preselects a supported category from the service link URL", () => {
     renderRequestForm("/requests/new?category=Drainage%20and%20Flooding");
 
