@@ -25,7 +25,9 @@ class AdminRequestMappingTest {
             null);
     request.id = 21L;
 
-    RequestHistory initialHistory =
+    request.latitude = -1.286389;
+    request.longitude = 36.817223;
+RequestHistory initialHistory =
         new RequestHistory(request, null, RequestStatus.PENDING, null, "Request submitted");
     RequestHistory statusHistory =
         new RequestHistory(
@@ -67,6 +69,8 @@ class AdminRequestMappingTest {
             null, requests, history, notes, null, null, null, null, null, false, "lax", "", "", "");
     ApiController.RequestView result = controller.adminRequest(21L);
 
+    assertEquals(-1.286389, result.latitude());
+    assertEquals(36.817223, result.longitude());
     assertEquals("CITIZEN", result.citizen().role());
     assertEquals("Citizen Name", result.citizen().fullName());
     assertEquals("Administrator Name", result.history().get(1).changedBy());

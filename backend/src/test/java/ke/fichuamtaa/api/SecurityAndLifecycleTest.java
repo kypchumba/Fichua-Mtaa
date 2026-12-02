@@ -29,7 +29,7 @@ class SecurityAndLifecycleTest {
   @Test
   void requestInputConstraintsRejectMissingAndOversizedValues() {
     var validator = Validation.buildDefaultValidatorFactory().getValidator();
-    var invalid = new ApiController.CreateRequest("", "unknown", "", "too short", null);
+    var invalid = new ApiController.CreateRequest("", "unknown", "", "too short", null, null, null);
     var violations = validator.validate(invalid);
 
     assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("title")));

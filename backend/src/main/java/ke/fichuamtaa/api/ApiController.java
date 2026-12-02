@@ -119,7 +119,18 @@ class ApiController {
               message = "Affected location must be between 3 and 180 characters.")
           String location,
       @NotBlank @Size(min = 20, max = 3000) String description,
-      @Size(max = 1000) String attachmentUrl) {}
+      @Size(max = 1000) String attachmentUrl,
+      @DecimalMin(value = "-90", message = "Latitude must be between -90 and 90.")
+          @DecimalMax(value = "90", message = "Latitude must be between -90 and 90.")
+          Double latitude,
+      @DecimalMin(value = "-180", message = "Longitude must be between -180 and 180.")
+          @DecimalMax(value = "180", message = "Longitude must be between -180 and 180.")
+          Double longitude) {
+    @AssertTrue(message = "Select both latitude and longitude, or leave both empty.")
+    public boolean isCoordinatesPairValid() {
+      return (latitude == null) == (longitude == null);
+    }
+  }
 
   record StatusChange(@NotNull RequestStatus status, @Size(max = 1000) String note) {}
 
@@ -141,6 +152,8 @@ class ApiController {
       String description,
       String category,
       String location,
+      Double latitude,
+      Double longitude,
       String attachmentUrl,
       String status,
       Instant createdAt,
@@ -259,16 +272,18 @@ class ApiController {
             + "-"
             + Long.toString(ThreadLocalRandom.current().nextLong(36L * 36 * 36 * 36 * 36 * 36), 36)
                 .toUpperCase(Locale.ROOT);
-    ServiceRequest r =
-        requests.save(
-            new ServiceRequest(
-                ref,
-                current(auth),
-                input.title().trim(),
-                input.description().trim(),
-                category,
-                input.location().trim(),
-                input.attachmentUrl()));
+    ServiceRequest request =
+        new ServiceRequest(
+            ref,
+            current(auth),
+            input.title().trim(),
+            input.description().trim(),
+            category,
+            input.location().trim(),
+            input.attachmentUrl());
+    request.latitude = input.latitude();
+    request.longitude = input.longitude();
+    ServiceRequest r = requests.save(request);
     history.save(new RequestHistory(r, null, RequestStatus.PENDING, null, "Request submitted"));
     return ResponseEntity.status(HttpStatus.CREATED).body(requestView(r, false));
   }
@@ -585,6 +600,8 @@ class ApiController {
         r.description,
         r.category,
         r.location,
+        r.latitude,
+        r.longitude,
         r.attachmentUrl,
         r.status.name(),
         r.createdAt,

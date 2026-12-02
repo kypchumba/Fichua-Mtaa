@@ -17,7 +17,7 @@ class CreateRequestValidationTest {
   void rejectsShortTitleAndLocationWithFieldSpecificGuidance() {
     ApiController.CreateRequest request =
         new ApiController.CreateRequest(
-            "Hi", "Waste Management", "Ny", "Garbage collection has stopped in the area.", null);
+            "Hi", "Waste Management", "Ny", "Garbage collection has stopped in the area.", null, null, null);
 
     try (var factory = Validation.buildDefaultValidatorFactory()) {
       Validator validator = factory.getValidator();
@@ -45,7 +45,7 @@ class CreateRequestValidationTest {
   void acceptsTitleAndLocationWithinSupportedLengths() {
     ApiController.CreateRequest request =
         new ApiController.CreateRequest(
-            "Broken light", "Street Lighting", "Nyeri", "A streetlight has been out for days.", null);
+            "Broken light", "Street Lighting", "Nyeri", "A streetlight has been out for days.", null, null, null);
 
     try (var factory = Validation.buildDefaultValidatorFactory()) {
       assertTrue(factory.getValidator().validate(request).isEmpty());
@@ -56,7 +56,7 @@ class CreateRequestValidationTest {
   void reportsMissingTitleAndLocationClearly() {
     ApiController.CreateRequest request =
         new ApiController.CreateRequest(
-            " ", "Street Lighting", " ", "A streetlight has been out for days.", null);
+            " ", "Street Lighting", " ", "A streetlight has been out for days.", null, null, null);
 
     try (var factory = Validation.buildDefaultValidatorFactory()) {
       Set<ConstraintViolation<ApiController.CreateRequest>> errors =
@@ -81,7 +81,7 @@ class CreateRequestValidationTest {
   void returnsFieldErrorsInTheStructuredApiResponse() {
     ApiController.CreateRequest request =
         new ApiController.CreateRequest(
-            "Hi", "Street Lighting", "Ny", "A streetlight has been out for days.", null);
+            "Hi", "Street Lighting", "Ny", "A streetlight has been out for days.", null, null, null);
     var bindingResult = new BeanPropertyBindingResult(request, "createRequest");
     bindingResult.addError(
         new FieldError(
@@ -104,6 +104,48 @@ class CreateRequestValidationTest {
         "Affected location must be between 3 and 180 characters.", fields.get("location"));
   }
 
+  @Test
+  void acceptsMissingCoordinatesAndACompleteValidCoordinatePair() {
+    try (var factory = Validation.buildDefaultValidatorFactory()) {
+      Validator validator = factory.getValidator();
+      var withoutLocation = request(null, null);
+      var withLocation = request(-1.286389, 36.817223);
+
+      assertTrue(validator.validate(withoutLocation).isEmpty());
+      assertTrue(validator.validate(withLocation).isEmpty());
+    }
+  }
+
+  @Test
+  void rejectsIncompleteAndOutOfRangeCoordinatePairs() {
+    try (var factory = Validation.buildDefaultValidatorFactory()) {
+      Validator validator = factory.getValidator();
+      var incomplete = validator.validate(request(-1.2, null));
+      var invalidLatitude = validator.validate(request(-91.0, 36.8));
+      var invalidLongitude = validator.validate(request(-1.2, 181.0));
+
+      assertTrue(
+          incomplete.stream()
+              .anyMatch(v -> v.getMessage().contains("Select both latitude and longitude")));
+      assertTrue(
+          invalidLatitude.stream()
+              .anyMatch(v -> "latitude".equals(property(v))));
+      assertTrue(
+          invalidLongitude.stream()
+              .anyMatch(v -> "longitude".equals(property(v))));
+    }
+  }
+
+  private ApiController.CreateRequest request(Double latitude, Double longitude) {
+    return new ApiController.CreateRequest(
+        "Broken streetlight",
+        "Street Lighting",
+        "Nairobi",
+        "A streetlight has been out for several days.",
+        null,
+        latitude,
+        longitude);
+  }
   private String property(ConstraintViolation<ApiController.CreateRequest> violation) {
     return violation.getPropertyPath().toString();
   }

@@ -95,6 +95,12 @@ class ServiceRequest {
   @Column(nullable = false, length = 180)
   String location;
 
+  @Column(name = "latitude")
+  Double latitude;
+
+  @Column(name = "longitude")
+  Double longitude;
+
   @Column(name = "attachment_url", length = 1000)
   String attachmentUrl;
 
