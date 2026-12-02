@@ -9,9 +9,11 @@ Fichua Mtaa is an independent educational project inspired by Kenyan county serv
 - **Citizen portal:** Register, sign in, submit reports and track request status and history.
 - **Request management:** Unique reference numbers, categories, search, filters and optional photo evidence.
 - **Admin dashboard:** Manage reports, update statuses, add private notes and view service-delivery analytics.
-- **Attach 1 photo:** Take one clear photo of the affected area and attach it to your message for better evidence.
 - **Account management:** Secure profile management and permanent account deletion with confirmation.
 - **Security:** BCrypt password hashing, server-managed sessions, CSRF protection, role-based authorization and server-side validation.
+**Available but optional**
+- **Photo evidence:** Attach one clear photo of the affected area. Images are compressed before upload and can be previewed before submission.
+- **Map location selection:** Pinpoint the affected location using an interactive map, with support for adjusting the marker to the correct position.
 
 > [!WARNING]
 > **Password reset and account recovery are not available. Remember your password.**
@@ -27,7 +29,8 @@ Request statuses follow `PENDING → IN_PROGRESS → RESOLVED`.
 | Backend | Java 21, Spring Boot, Maven, Spring Security |
 | Database | PostgreSQL, Spring Data JPA, Hibernate, Flyway |
 | Charts | Recharts |
-| Image storage | Cloudinary (optional) |
+| Image storage | Cloudinary |
+| Maps | Leaflet, React-Leaflet, OpenStreetMap map tiles |
 | Deployment | Render, Neon PostgreSQL |
 
 ## Project Structure
@@ -174,6 +177,7 @@ The application is an educational demonstration and should undergo additional se
 
 This is an independent educational project and is not affiliated with any Kenyan government agency.
 
-## Upcomming feature
+## Mapping Attribution
 
-A map pin point to the exact location when filling the form
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Map tiles are provided by OpenStreetMap-compatible tile services.
