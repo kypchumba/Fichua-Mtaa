@@ -672,13 +672,13 @@ textarea:focus-visible {
 .service-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
   padding: 24px 22px;
   border-radius: 5px;
   min-height: 220px;
   transition: border-color 0.15s;
 }
 .service-card-link {
+  border: 1px solid #00000047;
   display: block;
   border-radius: 5px;
 }
@@ -686,8 +686,8 @@ textarea:focus-visible {
   outline: 3px solid #94c8a7;
   outline-offset: 4px;
 }
-.service-card:hover {
-  border-color: 2px solid var(--green);
+.service-card-link:hover {
+  border-color: 1px solid var(--green);
   background:var(--cream);
 }
 .service-icon {
