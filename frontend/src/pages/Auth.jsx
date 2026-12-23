@@ -225,22 +225,6 @@ export function AuthPage({ register = false }) {
   }
   return (
     <section className="auth-page">
-      <div className="auth-aside">
-        <span className="eyebrow">COMMUNITY, CONNECTED</span>
-        <h1>
-          {register
-            ? "A better mtaa starts with you."
-            : "Welcome back to your community."}
-        </h1>
-        <p>
-          Keep up with local services, raise an issue and stay in the loop as it
-          gets resolved.
-        </p>
-        <div className="aside-note">
-          <span>“</span>
-          <p>Good communities are built when people feel heard.</p>
-        </div>
-      </div>
       {register && registrationStatus && (
         <div className="registration-overlay">
           <section
