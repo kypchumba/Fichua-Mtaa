@@ -740,67 +740,11 @@ textarea:focus-visible {
   margin: auto;
   padding: 68px 28px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 90px;
 }
-.auth-aside {
-  background: var(--green);
-  color: #fff;
-  padding: 42px 37px;
-  min-height: 400px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-}
-.auth-aside:after {
-  content: "";
-  position: absolute;
-  width: 240px;
-  height: 240px;
-  border: 1px solid #ffffff1a;
-  border-radius: 50%;
-  right: -70px;
-  bottom: -120px;
-  box-shadow:
-    0 0 0 28px #ffffff09,
-    0 0 0 55px #ffffff07;
-}
-.auth-aside .eyebrow {
-  color: #c6d6ca;
-}
-.auth-aside h1 {
-  font: 700 2.125rem/1.25 var(--heading);
-  letter-spacing: -1.2px;
-  max-width: 370px;
-  margin: 17px 0;
-}
-.auth-aside > p {
-  font-size: var(--text-sm);
-  line-height: 1.8;
-  color: #cfddd3;
-  max-width: 350px;
-}
-.aside-note {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin-top: 29px;
-  color: #e4d4ac;
-}
-.aside-note > span {
-  font: 2.5rem Georgia;
-  line-height: 1;
-}
-.aside-note p {
-  font-size: var(--text-xs);
-  color: #d5dfd8;
-  margin: 6px 0;
-}
 .auth-panel {
-  max-width: 390px;
+  max-width: 750px;
   width: 100%;
   margin: auto;
 }
@@ -2683,14 +2627,6 @@ td a:not(.table-view):hover {
   .auth-page {
     display: block;
     padding: 34px 20px 55px;
-  }
-  .auth-aside {
-    min-height: unset;
-    padding: 28px 25px;
-    margin-bottom: 28px;
-  }
-  .auth-aside h1 {
-    font-size: 1.6875rem;
   }
   .auth-panel {
     max-width: none;
